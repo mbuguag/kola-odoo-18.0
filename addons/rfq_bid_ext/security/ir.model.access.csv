@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_purchase_request_admin,Purchase Request - Administrator,model_purchase_request,base.group_system,1,1,1,1
+access_purchase_request_manager,Purchase Request - Manager,model_purchase_request,purchase.group_purchase_manager,1,1,1,1
+access_purchase_request_user,Purchase Request - User,model_purchase_request,purchase.group_purchase_user,1,1,1,0
+access_purchase_request_line_admin,Purchase Request Line - Administrator,model_purchase_request_line,base.group_system,1,1,1,1
+access_purchase_request_line_manager,Purchase Request Line - Manager,model_purchase_request_line,purchase.group_purchase_manager,1,1,1,1
+access_purchase_request_line_user,Purchase Request Line - User,model_purchase_request_line,purchase.group_purchase_user,1,1,0,0
+access_purchase_rfq_vendor_admin,RFQ Vendor - Administrator,rfq_bid_ext.model_purchase_rfq_vendor,base.group_system,1,1,1,1
+access_purchase_rfq_vendor_portal,RFQ Vendor - Portal,rfq_bid_ext.model_purchase_rfq_vendor,base.group_portal,1,0,0,0
+access_rfq_bid_admin,RFQ Bid - Administrator,rfq_bid_ext.model_rfq_bid,base.group_system,1,1,1,1
+access_rfq_bid_manager,RFQ Bid - Purchase Manager,rfq_bid_ext.model_rfq_bid,purchase.group_purchase_manager,1,1,1,1
+access_rfq_bid_portal,RFQ Bid - Portal Vendor,rfq_bid_ext.model_rfq_bid,base.group_portal,1,1,1,0
+access_rfq_bid_line_admin,RFQ Bid Line - Administrator,rfq_bid_ext.model_rfq_bid_line,base.group_system,1,1,1,1
+access_rfq_bid_line_manager,RFQ Bid Line - Manager,rfq_bid_ext.model_rfq_bid_line,purchase.group_purchase_manager,1,1,1,1
+access_rfq_bid_line_portal,RFQ Bid Line - Portal Vendor,rfq_bid_ext.model_rfq_bid_line,base.group_portal,1,1,1,0

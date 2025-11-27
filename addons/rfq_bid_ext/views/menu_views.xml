@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Main RFQ Root Menu -->
+    <menuitem id="menu_rfq_root" name="RFQs" sequence="10"/>
+
+    <!-- Purchase Request Menu -->
+    <menuitem id="menu_purchase_request_root"
+              name="Purchase Requests"
+              parent="menu_rfq_root"
+              sequence="20"/>
+
+    <!-- RFQ Vendors Menu -->
+    <menuitem id="menu_rfq_vendor_root"
+              name="RFQ Vendors"
+              parent="menu_rfq_root"
+              sequence="30"/>
+
+    <!-- RFQ Bids Menu -->
+    <menuitem id="menu_rfq_bids_root"
+              name="RFQ Bids"
+              parent="menu_rfq_root"
+              sequence="40"/>
+
+    <!-- Purchase Orders Menu -->
+    <menuitem id="menu_purchase_order_root"
+              name="Purchase Orders"
+              parent="menu_rfq_root"
+              sequence="50"/>
+
+    <!-- Portal My RFQs Menu -->
+    <menuitem id="menu_portal_vendor_root"
+              name="My RFQs"
+              parent="portal.menu_root"
+              sequence="100"/>
+</odoo>

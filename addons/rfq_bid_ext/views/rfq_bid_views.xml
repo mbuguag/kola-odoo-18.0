@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="seq_rfq_bid" model="ir.sequence">
+            <field name="name">RFQ Bid Reference</field>
+            <field name="code">rfq.bid</field>
+            <field name="prefix">BID/</field>
+            <field name="padding">5</field>
+        </record>
+
+        <record id="view_rfq_bid_form" model="ir.ui.view">
+            <field name="name">rfq.bid.form</field>
+            <field name="model">rfq.bid</field>
+            <field name="arch" type="xml">
+                <form string="RFQ Bid">
+                    <header>
+                        <button name="action_submit_bid" string="Submit Bid" type="object"
+                                class="oe_highlight"
+                                invisible="state != 'draft'"/>
+                        <button name="action_accept_bid" string="Accept Bid" type="object"
+                                class="oe_highlight"
+                                groups="purchase.group_purchase_manager"
+                                invisible="state != 'submitted'"/>
+                        <button name="action_reject_bid" string="Reject Bid" type="object"
+                                groups="purchase.group_purchase_manager"
+                                invisible="state != 'submitted'"/>
+                        <button name="action_create_purchase_order" string="Create PO" type="object"
+                                class="oe_highlight"
+                                groups="purchase.group_purchase_manager"
+                                invisible="state != 'accepted'"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="draft,submitted,accepted,rejected"/>
+                    </header>
+
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="name" readonly="1"/>
+                                <field name="rfq_id" readonly="1"/>
+                                <field name="vendor_id" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="submission_date" readonly="1"/>
+                                <field name="winning_bid" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group>
+                                <field name="delivery_date"/>
+                                <field name="payment_terms"/>
+                            </group>
+                            <group>
+                                <field name="total_amount" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <separator string="Bid Items"/>
+                        <field name="bid_lines" nolabel="1">
+                            <list editable="bottom">
+                                <field name="product_id"/>
+                                <field name="quantity"/>
+                                <field name="product_uom_id"/>
+                                <field name="unit_price"/>
+                                <field name="subtotal" readonly="1"/>
+                            </list>
+                        </field>
+
+                        <separator string="Notes"/>
+                        <field name="notes" nolabel="1"/>
+                    </sheet>
+
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids" widget="mail_followers"/>
+                        <field name="activity_ids" widget="mail_activity"/>
+                        <field name="message_ids" widget="mail_thread"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <!-- RFQ Bid List View -->
+        <record id="view_rfq_bid_tree" model="ir.ui.view">
+            <field name="name">rfq.bid.tree</field>
+            <field name="model">rfq.bid</field>
+            <field name="type">list</field>
+            <field name="arch" type="xml">
+                <list string="RFQ Bids">
+                    <field name="name"/>
+                    <field name="rfq_id"/>
+                    <field name="vendor_id"/>
+                    <field name="total_amount"/>
+                    <field name="submission_date"/>
+                    <field name="state"/>
+                    <field name="winning_bid"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- RFQ Bid Search View -->
+        <record id="view_rfq_bid_search" model="ir.ui.view">
+            <field name="name">rfq.bid.search</field>
+            <field name="model">rfq.bid</field>
+            <field name="type">search</field>
+            <field name="arch" type="xml">
+                <search string="RFQ Bid">
+                    <field name="name"/>
+                    <field name="rfq_id"/>
+                    <field name="vendor_id"/>
+                    <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                    <filter name="submitted" string="Submitted" domain="[('state', '=', 'submitted')]"/>
+                    <filter name="accepted" string="Accepted" domain="[('state', '=', 'accepted')]"/>
+                    <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                    <filter name="winning" string="Winning Bids" domain="[('winning_bid', '=', True)]"/>
+                    <separator/>
+                    <group string="Group By" name="groupby">
+                        <filter name="group_by_state" string="State" context="{'group_by': 'state'}"/>
+                        <filter name="group_by_rfq" string="RFQ" context="{'group_by': 'rfq_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+    </data>
+</odoo>

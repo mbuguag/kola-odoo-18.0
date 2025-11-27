@@ -1,0 +1,675 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================
+             1. VENDOR RFQ LIST - /my/vendor/rfqs
+        ============================================ -->
+        <template id="portal_my_rfqs" name="My RFQs - Vendor Portal">
+            <t t-call="portal.portal_layout">
+                <t t-set="breadcrumbs_extra">
+                    <li class="breadcrumb-item active">My RFQs</li>
+                </t>
+
+                <div class="container mt-4">
+                    <!-- Header Section -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h1 class="h2 mb-1">Requests for Quotation</h1>
+                            <p class="text-muted mb-0">View and submit bids for RFQs assigned to you</p>
+                        </div>
+                        <span class="badge bg-primary fs-6">
+                            <t t-out="len(rfqs)"/> RFQ(s)
+                        </span>
+                    </div>
+
+                    <!-- Alert Messages -->
+                    <t t-if="request.params.get('error')">
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fa fa-exclamation-triangle me-2"></i>
+                            <t t-out="request.params.get('error')"/>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </t>
+                    <t t-if="request.params.get('message')">
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fa fa-check-circle me-2"></i>
+                            <t t-out="request.params.get('message')"/>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </t>
+
+                    <!-- RFQs Table -->
+                    <t t-if="rfqs">
+                        <div class="card">
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="border-0">RFQ Reference</th>
+                                                <th class="border-0">Company</th>
+                                                <th class="border-0">Issued Date</th>
+                                                <th class="border-0">Deadline</th>
+                                                <th class="border-0 text-center">Items</th>
+                                                <th class="border-0 text-center">Status</th>
+                                                <th class="border-0 text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="rfqs" t-as="rfq">
+                                                <tr class="align-middle">
+                                                    <td>
+                                                        <div class="fw-semibold text-primary"><t t-out="rfq.name"/></div>
+                                                        <t t-if="rfq.origin">
+                                                            <small class="text-muted">Ref: <t t-out="rfq.origin"/></small>
+                                                        </t>
+                                                    </td>
+                                                    <td><t t-out="rfq.company_id.name or 'N/A'"/></td>
+                                                    <td>
+                                                        <t t-if="rfq.date_order">
+                                                            <t t-out="rfq.date_order.strftime('%b %d, %Y')"/>
+                                                        </t>
+                                                        <t t-else=""><span class="text-muted">N/A</span></t>
+                                                    </td>
+                                                    <td>
+                                                        <t t-if="rfq.date_planned">
+                                                            <span class="fw-semibold">
+                                                                <t t-out="rfq.date_planned.strftime('%b %d, %Y')"/>
+                                                            </span>
+                                                        </t>
+                                                        <t t-else=""><span class="text-muted">No deadline</span></t>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span class="badge bg-light text-dark border">
+                                                            <t t-out="len(rfq.order_line)"/> items
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span t-att-class="'badge ' + {
+                                                            'draft': 'bg-secondary',
+                                                            'sent': 'bg-warning text-dark',
+                                                            'to approve': 'bg-info',
+                                                            'purchase': 'bg-success',
+                                                            'done': 'bg-success',
+                                                            'cancel': 'bg-danger'
+                                                        }.get(rfq.state, 'bg-secondary')">
+                                                            <t t-out="rfq.state"/>
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <a t-att-href="'/my/vendor/rfq/%s' % rfq.id"
+                                                           class="btn btn-sm btn-outline-primary">
+                                                            <i class="fa fa-eye me-1"></i>View Details
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Empty State -->
+                    <t t-else="">
+                        <div class="text-center py-5">
+                            <div class="mb-4">
+                                <i class="fa fa-file-text fa-4x text-muted opacity-50"></i>
+                            </div>
+                            <h3 class="h4 text-muted mb-3">No RFQs Assigned</h3>
+                            <p class="text-muted mb-4">You currently have no Requests for Quotation assigned to your company.</p>
+                            <div class="alert alert-light border">
+                                <small class="text-muted">
+                                    <i class="fa fa-info-circle me-1"></i>
+                                    RFQs will appear here when purchasing teams invite you to bid on their requirements.
+                                </small>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <!-- ============================================
+             2. RFQ DETAIL VIEW - /my/vendor/rfq/:id
+        ============================================ -->
+        <template id="portal_rfq_detail" name="RFQ Detail - View Items">
+            <t t-call="portal.portal_layout">
+                <t t-set="breadcrumbs_extra">
+                    <li class="breadcrumb-item">
+                        <a href="/my/vendor/rfqs" class="text-decoration-none">My RFQs</a>
+                    </li>
+                    <li class="breadcrumb-item active text-truncate" style="max-width: 200px;">
+                        <t t-out="rfq.name"/>
+                    </li>
+                </t>
+
+                <div class="container mt-4">
+                    <!-- Header Section -->
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div class="flex-grow-1">
+                            <h1 class="h2 mb-1"><t t-out="rfq.name"/></h1>
+                            <p class="text-muted mb-0">
+                                From <strong><t t-out="rfq.company_id.name"/></strong>
+                                <t t-if="rfq.origin">
+                                    • Reference: <t t-out="rfq.origin"/>
+                                </t>
+                            </p>
+                        </div>
+                        <a href="/my/vendor/rfqs" class="btn btn-outline-secondary ms-3">
+                            <i class="fa fa-arrow-left me-1"></i>Back
+                        </a>
+                    </div>
+
+                    <!-- Alert Messages -->
+                    <t t-if="request.params.get('error')">
+                        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                            <i class="fa fa-exclamation-triangle me-2"></i>
+                            <t t-out="request.params.get('error')"/>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </t>
+
+                    <!-- RFQ Details -->
+                    <div class="row g-4">
+                        <!-- RFQ Information -->
+                        <div class="col-lg-6">
+                            <div class="card h-100">
+                                <div class="card-header bg-light py-3">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fa fa-info-circle me-2 text-primary"></i>
+                                        RFQ Information
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <dl class="row mb-0">
+                                        <dt class="col-sm-5 text-muted">Reference:</dt>
+                                        <dd class="col-sm-7 fw-semibold"><t t-out="rfq.name"/></dd>
+
+                                        <dt class="col-sm-5 text-muted">Company:</dt>
+                                        <dd class="col-sm-7"><t t-out="rfq.company_id.name"/></dd>
+
+                                        <dt class="col-sm-5 text-muted">Issued Date:</dt>
+                                        <dd class="col-sm-7">
+                                            <t t-if="rfq.date_order">
+                                                <t t-out="rfq.date_order.strftime('%b %d, %Y')"/>
+                                            </t>
+                                            <t t-else=""><span class="text-muted">N/A</span></t>
+                                        </dd>
+
+                                        <dt class="col-sm-5 text-muted">Deadline:</dt>
+                                        <dd class="col-sm-7">
+                                            <t t-if="rfq.date_planned">
+                                                <span class="fw-semibold text-primary">
+                                                    <t t-out="rfq.date_planned.strftime('%b %d, %Y')"/>
+                                                </span>
+                                            </t>
+                                            <t t-else=""><span class="text-muted">No deadline</span></t>
+                                        </dd>
+
+                                        <dt class="col-sm-5 text-muted">Buyer Contact:</dt>
+                                        <dd class="col-sm-7">
+                                            <t t-out="rfq.user_id.name if rfq.user_id else 'Unassigned'"/>
+                                        </dd>
+
+                                        <dt class="col-sm-5 text-muted">Status:</dt>
+                                        <dd class="col-sm-7">
+                                            <span t-att-class="'badge ' + {
+                                                'draft': 'bg-secondary',
+                                                'sent': 'bg-warning text-dark',
+                                                'to approve': 'bg-info',
+                                                'purchase': 'bg-success',
+                                                'done': 'bg-success',
+                                                'cancel': 'bg-danger'
+                                            }.get(rfq.state, 'bg-secondary')">
+                                                <t t-out="rfq.state"/>
+                                            </span>
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Items Required -->
+                        <div class="col-lg-6">
+                            <div class="card h-100">
+                                <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fa fa-list-alt me-2 text-primary"></i>
+                                        Items Required
+                                    </h5>
+                                    <span class="badge bg-primary">
+                                        <t t-out="len(rfq.order_line)"/>
+                                    </span>
+                                </div>
+                                <div class="card-body">
+                                    <t t-if="rfq.order_line">
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-borderless">
+                                                <thead>
+                                                    <tr class="border-bottom">
+                                                        <th class="text-muted small fw-normal">PRODUCT</th>
+                                                        <th class="text-muted small fw-normal text-center">QTY</th>
+                                                        <th class="text-muted small fw-normal text-center">UNIT</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <t t-foreach="rfq.order_line" t-as="line">
+                                                        <tr class="border-bottom">
+                                                            <td>
+                                                                <div class="fw-medium"><t t-out="line.product_id.name"/></div>
+                                                                <t t-if="line.product_id.default_code">
+                                                                    <small class="text-muted">
+                                                                        Code: <t t-out="line.product_id.default_code"/>
+                                                                    </small>
+                                                                </t>
+                                                                <t t-if="line.name">
+                                                                    <div class="mt-1">
+                                                                        <small class="text-muted"><t t-out="line.name"/></small>
+                                                                    </div>
+                                                                </t>
+                                                            </td>
+                                                            <td class="text-center align-middle">
+                                                                <span class="fw-semibold"><t t-out="int(line.product_qty)"/></span>
+                                                            </td>
+                                                            <td class="text-center align-middle">
+                                                                <small class="text-muted"><t t-out="line.product_uom.name"/></small>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="text-center py-4 text-muted">
+                                            <i class="fa fa-inbox fa-2x mb-2 opacity-50"></i>
+                                            <p class="mb-0">No items in this RFQ</p>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="text-center mt-5 pt-3 border-top">
+                        <form method="post" t-att-action="'/my/vendor/rfq/%s/create_bid' % rfq.id" class="d-inline-block">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="btn btn-success btn-lg px-4">
+                                <i class="fa fa-edit me-2"></i>Create/Edit Bid
+                            </button>
+                        </form>
+                        <a href="/my/vendor/rfqs" class="btn btn-outline-secondary btn-lg ms-2 px-4">
+                            <i class="fa fa-arrow-left me-2"></i>Back to List
+                        </a>
+                    </div>
+                </div>
+            </t>
+        </template>
+
+        <!-- ============================================
+             3. BID EDIT FORM - /my/vendor/rfq/:id/bid/:id/edit
+        ============================================ -->
+        <template id="portal_bid_edit" name="Edit Bid - Vendor Portal">
+            <t t-call="portal.portal_layout">
+                <t t-set="breadcrumbs_extra">
+                    <li class="breadcrumb-item">
+                        <a href="/my/vendor/rfqs" class="text-decoration-none">My RFQs</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a t-att-href="'/my/vendor/rfq/%s' % rfq.id" class="text-decoration-none text-truncate" style="max-width: 150px;">
+                            <t t-out="rfq.name"/>
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active">Submit Bid</li>
+                </t>
+
+                <div class="container mt-4">
+                    <!-- Header Section -->
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div class="flex-grow-1">
+                            <h1 class="h2 mb-1">Submit Your Bid</h1>
+                            <p class="text-muted mb-0">
+                                RFQ: <strong><t t-out="rfq.name"/></strong>
+                                <t t-if="rfq.company_id.name">
+                                    • From: <t t-out="rfq.company_id.name"/>
+                                </t>
+                            </p>
+                        </div>
+                        <span class="badge bg-warning fs-6">
+                            <i class="fa fa-edit me-1"></i>Draft Bid
+                        </span>
+                    </div>
+
+                    <!-- Alert Messages -->
+                    <t t-if="request.params.get('error')">
+                        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                            <i class="fa fa-exclamation-triangle me-2"></i>
+                            <t t-out="request.params.get('error')"/>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </t>
+
+                    <!-- Bid Form -->
+                    <form method="post" action="/vendor/bid/submit" id="bidForm">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="bid_id" t-att-value="bid.id"/>
+
+                        <!-- Pricing Section -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center">
+                                <h5 class="card-title mb-0">
+                                    <i class="fa fa-dollar-sign me-2 text-primary"></i>
+                                    Pricing
+                                </h5>
+                                <span class="badge bg-primary">
+                                    <t t-out="len(bid.bid_lines)"/> items
+                                </span>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="border-0">Product</th>
+                                                <th class="border-0 text-center" style="width: 100px;">Quantity</th>
+                                                <th class="border-0 text-center" style="width: 100px;">Unit</th>
+                                                <th class="border-0 text-end" style="width: 150px;">Unit Price</th>
+                                                <th class="border-0 text-end" style="width: 120px;">Line Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="bid.bid_lines" t-as="line">
+                                                <tr>
+                                                    <td class="border-0">
+                                                        <div class="fw-medium"><t t-out="line.product_id.name"/></div>
+                                                        <t t-if="line.product_id.default_code">
+                                                            <small class="text-muted">Code: <t t-out="line.product_id.default_code"/></small>
+                                                        </t>
+                                                    </td>
+                                                    <td class="border-0 text-center align-middle">
+                                                        <span class="fw-semibold"><t t-out="int(line.quantity)"/></span>
+                                                    </td>
+                                                    <td class="border-0 text-center align-middle">
+                                                        <small class="text-muted"><t t-out="line.product_uom_id.name"/></small>
+                                                    </td>
+                                                    <td class="border-0 text-end align-middle">
+                                                        <div class="input-group input-group-sm" style="max-width: 140px;">
+                                                            <span class="input-group-text bg-light">$</span>
+                                                            <input type="number"
+                                                                   step="0.01"
+                                                                   min="0"
+                                                                   t-att-name="'bid_line_%s_price' % line.id"
+                                                                   t-att-value="'%.2f' % line.unit_price"
+                                                                   t-att-id="'price_%s' % line.id"
+                                                                   class="form-control text-end price-input"
+                                                                   required="required"
+                                                                   placeholder="0.00"/>
+                                                        </div>
+                                                    </td>
+                                                    <td class="border-0 text-end align-middle fw-bold">
+                                                        $<span t-att-id="'line_total_%s' % line.id" class="text-primary">0.00</span>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                        <tfoot class="table-active">
+                                            <tr>
+                                                <td colspan="4" class="border-0 text-end fw-bold">Total Amount:</td>
+                                                <td class="border-0 text-end fw-bold fs-5 text-primary">
+                                                    $<span id="total_amount">0.00</span>
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                                <div class="mt-3">
+                                    <small class="text-muted">
+                                        <i class="fa fa-info-circle me-1"></i>
+                                        Enter unit prices for all items. The total will be calculated automatically.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery & Terms -->
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <div class="card h-100">
+                                    <div class="card-header bg-light py-3">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fa fa-truck me-2 text-primary"></i>
+                                            Delivery Information
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Proposed Delivery Date</label>
+                                            <input type="date"
+                                                   class="form-control"
+                                                   name="delivery_date"
+                                                   t-att-value="bid.delivery_date or ''"
+                                                   id="delivery_date"/>
+                                            <div class="form-text">
+                                                When can you deliver these items?
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card h-100">
+                                    <div class="card-header bg-light py-3">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fa fa-file-invoice-dollar me-2 text-primary"></i>
+                                            Payment Terms
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Payment Terms</label>
+                                            <input type="text"
+                                                   class="form-control"
+                                                   name="payment_terms"
+                                                   t-att-value="bid.payment_terms or ''"
+                                                   placeholder="e.g., Net 30, 50% advance"
+                                                   maxlength="128"/>
+                                            <div class="form-text">
+                                                Specify your preferred payment terms
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Notes -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light py-3">
+                                <h5 class="card-title mb-0">
+                                    <i class="fa fa-sticky-note me-2 text-primary"></i>
+                                    Additional Notes
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <textarea class="form-control"
+                                          name="notes"
+                                          rows="3"
+                                          placeholder="Any additional information, special conditions, or comments about your bid..."
+                                          maxlength="500"><t t-out="bid.notes or ''"/></textarea>
+                                <div class="form-text">
+                                    Optional: Add any relevant information about your bid (max 500 characters)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a t-att-href="'/my/vendor/rfq/%s' % rfq.id"
+                               class="btn btn-outline-secondary btn-lg px-4">
+                                <i class="fa fa-arrow-left me-2"></i>Back to RFQ
+                            </a>
+                            <div>
+                                <button type="button" class="btn btn-outline-warning btn-lg me-2 px-4" onclick="clearForm()">
+                                    <i class="fa fa-eraser me-2"></i>Clear Prices
+                                </button>
+                                <button type="submit" class="btn btn-success btn-lg px-4">
+                                    <i class="fa fa-paper-plane me-2"></i>Submit Bid
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- JavaScript for Calculations -->
+                <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                        // Set min date for delivery date to today
+                        const today = new Date().toISOString().split('T')[0];
+                        const deliveryDate = document.getElementById('delivery_date');
+                        if (deliveryDate &amp;&amp; !deliveryDate.value) {
+                            deliveryDate.min = today;
+                        }
+
+                        function calculateTotals() {
+                            let grandTotal = 0;
+                            let allPricesValid = true;
+
+                            document.querySelectorAll('tbody tr').forEach(row => {
+                                const quantity = parseFloat(row.children[1].textContent) || 0;
+                                const priceInput = row.querySelector('.price-input');
+                                const unitPrice = parseFloat(priceInput.value) || 0;
+                                const lineTotal = quantity * unitPrice;
+
+                                // Update line total display
+                                const lineTotalElement = row.querySelector('.line-total span');
+                                if (lineTotalElement) {
+                                    lineTotalElement.textContent = lineTotal.toFixed(2);
+                                }
+
+                                grandTotal += lineTotal;
+
+                                // Visual feedback for invalid prices
+                                if (unitPrice &lt; 0 || isNaN(unitPrice)) {
+                                    priceInput.classList.add('is-invalid');
+                                    allPricesValid = false;
+                                } else {
+                                    priceInput.classList.remove('is-invalid');
+                                }
+                            });
+
+                            // Update grand total
+                            const totalAmountElement = document.getElementById('total_amount');
+                            if (totalAmountElement) {
+                                totalAmountElement.textContent = grandTotal.toFixed(2);
+                            }
+
+                            return allPricesValid;
+                        }
+
+                        document.querySelectorAll('.price-input').forEach(input => {
+                            input.addEventListener('input', calculateTotals);
+                            input.addEventListener('change', calculateTotals);
+                        });
+
+
+                        calculateTotals();
+
+                        document.getElementById('bidForm').addEventListener('submit', function(e) {
+                            const allValid = calculateTotals();
+
+                            if (!allValid) {
+                                e.preventDefault();
+                                alert('Please enter valid prices (0 or greater) for all items before submitting.');
+                                document.querySelector('.price-input.is-invalid').focus();
+                            }
+                        });
+                    });
+
+                    function clearForm() {
+                        if (confirm('Are you sure you want to clear all prices? This action cannot be undone.')) {
+                            document.querySelectorAll('.price-input').forEach(input => {
+                                input.value = '0.00';
+                            });
+                            document.querySelectorAll('.line-total span').forEach(span => {
+                                span.textContent = '0.00';
+                            });
+                            document.getElementById('total_amount').textContent = '0.00';
+
+                            // Trigger calculation to update UI
+                            const event = new Event('input');
+                            document.querySelector('.price-input').dispatchEvent(event);
+                        }
+                    }
+                </script>
+
+                <style>
+                    .price-input {
+                        min-width: 80px;
+                    }
+                    .price-input:focus {
+                        border-color: #0d6efd;
+                        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+                    }
+                    .price-input.is-invalid {
+                        border-color: #dc3545;
+                        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+                    }
+                    .table th {
+                        font-weight: 600;
+                        font-size: 0.875rem;
+                    }
+                    .card {
+                        border: 1px solid #e9ecef;
+                        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+                    }
+                    .card-header {
+                        border-bottom: 1px solid #e9ecef;
+                    }
+                </style>
+            </t>
+        </template>
+
+        <template id="portal_bid_detail" name="Bid Details - Vendor Portal">
+            <t t-call="portal.portal_layout">
+                <t t-set="breadcrumbs_extra">
+                    <li class="breadcrumb-item">
+                        <a href="/my/vendor/rfqs" class="text-decoration-none">My RFQs</a>
+                    </li>
+                    <li class="breadcrumb-item active">Bid Details</li>
+                </t>
+
+                <div class="container mt-4">
+
+                    <t t-if="request.params.get('message')">
+                        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                            <i class="fa fa-check-circle me-2"></i>
+                            <t t-out="request.params.get('message')"/>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </t>
+                    <t t-if="request.params.get('error')">
+                        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                            <i class="fa fa-exclamation-triangle me-2"></i>
+                            <t t-out="request.params.get('error')"/>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    </t>
+
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fa fa-info-circle fa-4x text-primary opacity-50"></i>
+                        </div>
+                        <h3 class="h4 text-muted mb-3">Bid Details View</h3>
+                        <p class="text-muted mb-4">This page displays the submitted bid details and status.</p>
+                        <a href="/my/vendor/rfqs" class="btn btn-primary">
+                            <i class="fa fa-arrow-left me-2"></i>Back to RFQs
+                        </a>
+                    </div>
+                </div>
+            </t>
+        </template>
+    </data>
+</odoo>

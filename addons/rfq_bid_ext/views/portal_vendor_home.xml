@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Portal RFQs for Vendor -->
+        <record id="action_portal_my_rfqs" model="ir.actions.act_window">
+            <field name="name">My RFQs</field>
+            <field name="res_model">purchase.rfq.vendor</field>
+            <field name="view_mode">tree,form</field>
+            <field name="domain">[('vendor_id','=',user.partner_id.id)]</field>
+            <field name="context">{'default_vendor_id': user.partner_id.id}</field>
+        </record>
+
+        <menuitem id="menu_portal_vendor_root"
+                  name="My RFQs &amp; Bids"
+                  parent="portal.menu_portal_root"
+                  sequence="20"/>
+
+        <menuitem id="menu_portal_my_rfqs"
+                  name="My RFQs"
+                  parent="menu_portal_vendor_root"
+                  action="action_portal_my_rfqs"
+                  sequence="1"/>
+
+        <!-- Portal Bids -->
+        <record id="action_portal_my_bids" model="ir.actions.act_window">
+            <field name="name">My Bids</field>
+            <field name="res_model">rfq.bid</field>
+            <field name="view_mode">tree,form</field>
+            <field name="domain">[('vendor_id','=',user.partner_id.id)]</field>
+        </record>
+
+        <menuitem id="menu_portal_my_bids"
+                  name="My Bids"
+                  parent="portal.menu_root"
+                  action="action_portal_my_bids"
+                  sequence="2"/>
+
+    </data>
+</odoo>

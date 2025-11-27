@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_purchase_request_view" model="ir.actions.act_window">
+            <field name="name">Purchase Requests</field>
+            <field name="res_model">purchase.request</field>
+            <field name="view_mode">tree,form</field>
+            <field name="target">current</field>
+            <field name="context">{'search_default_draft': 1}</field>
+        </record>
+
+        <record id="action_rfq_bid_view" model="ir.actions.act_window">
+            <field name="name">RFQ Bids</field>
+            <field name="res_model">rfq.bid</field>
+            <field name="view_mode">tree,form</field>
+            <field name="target">current</field>
+            <field name="context">{'search_default_submitted': 1}</field>
+        </record>
+
+        <record id="action_rfq_vendor_view" model="ir.actions.act_window">
+            <field name="name">RFQ Vendor Assignments</field>
+            <field name="res_model">purchase.rfq.vendor</field>
+            <field name="view_mode">tree,form</field>
+            <field name="target">current</field>
+            <field name="context">{'search_default_sent': 1}</field>
+        </record>
+
+        <record id="action_purchase_rfq_extended" model="ir.actions.act_window">
+            <field name="name">Extended RFQs</field>
+            <field name="res_model">purchase.order</field>
+            <field name="view_mode">tree,form,kanban</field>
+            <field name="target">current</field>
+            <field name="domain">[('state', 'in', ['draft', 'sent', 'to approve'])]</field>
+            <field name="context">{'search_default_draft': 1, 'search_default_sent': 1, 'default_state': 'draft'}</field>
+        </record>
+
+        <menuitem id="menu_rfq_bid_root" name="RFQ Management" parent="purchase.menu_purchase_root" sequence="30"/>
+        <menuitem id="menu_purchase_request" name="Purchase Requests" parent="menu_rfq_bid_root" sequence="10" action="action_purchase_request_view"/>
+        <menuitem id="menu_rfq_management" name="RFQs &amp; Bids" parent="menu_rfq_bid_root" sequence="20"/>
+        <menuitem id="menu_purchase_rfq_extended" name="RFQs" parent="menu_rfq_management" sequence="10" action="action_purchase_rfq_extended"/>
+        <menuitem id="menu_rfq_bids" name="Bids" parent="menu_rfq_management" sequence="20" action="action_rfq_bid_view"/>
+        <menuitem id="menu_rfq_vendor_assignments" name="Vendor Assignments" parent="menu_rfq_management" sequence="30" action="action_rfq_vendor_view"/>
+    </data>
+</odoo>

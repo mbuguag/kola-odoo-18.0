@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_rfq_vendor_form" model="ir.ui.view">
+            <field name="name">purchase.rfq.vendor.form</field>
+            <field name="model">purchase.rfq.vendor</field>
+            <field name="type">form</field>
+            <field name="arch" type="xml">
+                <form string="Vendor Assignment">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="rfq_id" readonly="1"/>
+                                <field name="vendor_id"/>
+                            </group>
+                            <group>
+                                <field name="email"/>
+                                <field name="sent_date" readonly="1"/>
+                                <field name="state"/>
+                            </group>
+                        </group>
+                        <separator string="Notes"/>
+                        <field name="notes" nolabel="1"/>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_rfq_vendor_tree" model="ir.ui.view">
+            <field name="name">purchase.rfq.vendor.tree</field>
+            <field name="model">purchase.rfq.vendor</field>
+            <field name="type">list</field>
+            <field name="arch" type="xml">
+                <list string="Vendor Assignments">
+                    <field name="vendor_id"/>
+                    <field name="email"/>
+                    <field name="sent_date"/>
+                    <field name="state"/>
+                </list>
+            </field>
+        </record>
+    </data>
+</odoo>

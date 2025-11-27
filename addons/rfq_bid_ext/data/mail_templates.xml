@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- *******************************
+         1. RFQ Vendor Invitation Email
+         ******************************** -->
+    <record id="email_template_rfq_vendor_invitation" model="mail.template">
+        <field name="name">RFQ Vendor Invitation</field>
+        <field name="model_id" ref="rfq_bid_ext.model_purchase_rfq_vendor"/>
+        <field name="subject">Invitation to Submit RFQ: ${object.rfq_id.name}</field>
+        <field name="email_from">${(object.company_id.email or user.email)|safe}</field>
+        <field name="email_to">${object.vendor_id.email|safe}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html"><![CDATA[
+            <p>Dear ${object.vendor_id.name},</p>
+
+            <p>You have been invited to submit a quotation for the following RFQ:</p>
+
+            <p><strong>RFQ Number:</strong> ${object.rfq_id.name}</p>
+            <p><strong>Description:</strong> ${object.rfq_id.notes or ''}</p>
+
+            <p>Please review the RFQ details and submit your bid using the link below:</p>
+
+            <p>
+                <a href="${object.rfq_id.get_portal_url()}"
+                   style="padding: 10px 20px; background-color: #4CAF50; color: white;
+                          text-decoration: none; border-radius: 5px;">
+                    View RFQ
+                </a>
+            </p>
+
+            <p>Best regards,<br/>${(object.rfq_id.user_id.name or "Purchasing Team")}</p>
+        ]]></field>
+    </record>
+
+    <!-- *******************************
+         2. Bid Submission Notification
+         ******************************** -->
+    <record id="email_template_rfq_bid_submission" model="mail.template">
+        <field name="name">RFQ Bid Submission Notification</field>
+        <field name="model_id" ref="rfq_bid_ext.model_rfq_bid"/>
+        <field name="subject">Bid Submitted for RFQ: ${object.rfq_id.name}</field>
+        <field name="email_from">${(object.rfq_id.user_id.email or user.email)|safe}</field>
+        <field name="email_to">${(object.rfq_id.user_id.email or user.email)|safe}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html"><![CDATA[
+            <p>Dear ${object.rfq_id.user_id.name},</p>
+
+            <p>A new bid has been submitted for your RFQ:</p>
+
+            <p><strong>RFQ:</strong> ${object.rfq_id.name}</p>
+            <p><strong>Vendor:</strong> ${object.vendor_id.name}</p>
+            <p><strong>Bid Amount:</strong> ${object.amount}</p>
+
+            <p>Please review the bid in Odoo.</p>
+        ]]></field>
+    </record>
+
+    <!-- *******************************
+         3. Bid Approval (Winner Notice)
+         ******************************** -->
+    <record id="email_template_rfq_bid_winner" model="mail.template">
+        <field name="name">RFQ Bid Winner Notification</field>
+        <field name="model_id" ref="rfq_bid_ext.model_rfq_bid"/>
+        <field name="subject">Your Bid Has Been Accepted - RFQ: ${object.rfq_id.name}</field>
+        <field name="email_from">${(object.rfq_id.user_id.email or user.email)|safe}</field>
+        <field name="email_to">${object.vendor_id.email|safe}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html"><![CDATA[
+            <p>Dear ${object.vendor_id.name},</p>
+
+            <p>Congratulations! Your bid for the following RFQ has been accepted:</p>
+
+            <p><strong>RFQ:</strong> ${object.rfq_id.name}</p>
+            <p><strong>Bid Amount:</strong> ${object.amount}</p>
+
+            <p>We will contact you with further instructions.</p>
+        ]]></field>
+    </record>
+
+    <!-- *******************************
+         4. Bid Rejection Notice
+         ******************************** -->
+    <record id="email_template_rfq_bid_rejection" model="mail.template">
+        <field name="name">RFQ Bid Rejection Notification</field>
+        <field name="model_id" ref="rfq_bid_ext.model_rfq_bid"/>
+        <field name="subject">Your Bid Was Not Selected - RFQ: ${object.rfq_id.name}</field>
+        <field name="email_from">${(object.rfq_id.user_id.email or user.email)|safe}</field>
+        <field name="email_to">${object.vendor_id.email|safe}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html"><![CDATA[
+            <p>Dear ${object.vendor_id.name},</p>
+
+            <p>We appreciate your interest in participating in our RFQ:</p>
+
+            <p><strong>RFQ:</strong> ${object.rfq_id.name}</p>
+
+            <p>After careful review, we regret to inform you that your bid was not selected.</p>
+
+            <p>Thank you for your submission.</p>
+        ]]></field>
+    </record>
+
+</odoo>

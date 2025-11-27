@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="portal_my_home_rfq_link" inherit_id="portal.portal_my_home">
+        <xpath expr="//div[@class='o_portal_my_home']" position="inside">
+            <div class="o_portal_category row g-2 mt-3" id="rfq_category">
+                <t t-call="portal.portal_docs_entry">
+                    <t t-set="icon" t-value="'/portal/static/src/img/portal-connection.svg'"/>
+                    <t t-set="title">My RFQs</t>
+                    <t t-set="text">View and respond to RFQs</t>
+                    <t t-set="url" t-value="'/my/rfqs'"/>
+                    <t t-set="config_card" t-value="True"/>
+                </t>
+                <t t-call="portal.portal_docs_entry">
+                    <t t-set="icon" t-value="'/portal/static/src/img/portal-connection.svg'"/>
+                    <t t-set="title">My Bids</t>
+                    <t t-set="text">Track your submitted bids</t>
+                    <t t-set="url" t-value="'/my/bids'"/>
+                    <t t-set="config_card" t-value="True"/>
+                </t>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="portal_my_rfqs">
+        <t t-call="portal.layout">
+            <div class="container">
+                <h1 class="mb-4">My RFQs</h1>
+
+                <t t-if="rfqs and len(rfqs) &gt; 0">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Vendor State</th>
+                                    <th>Created</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="rfqs" t-as="rfq">
+                                    <tr>
+                                        <td><t t-esc="rfq.name or rfq.display_name"/></td>
+                                        <td>
+                                            <t t-set="vendor" t-value="None"/>
+                                            <t t-foreach="rfq.vendor_ids" t-as="v">
+                                                <t t-if="v.vendor_id and v.vendor_id.id == request.env.user.partner_id.id">
+                                                    <t t-set="vendor" t-value="v"/>
+                                                </t>
+                                            </t>
+                                            <t t-if="vendor">
+                                                <span t-attf-class="badge bg-{{'primary' if vendor.state == 'sent' else 'success' if vendor.state == 'bid_submitted' else 'secondary'}}">
+                                                    <t t-esc="vendor.state.replace('_', ' ').title()"/>
+                                                </span>
+                                            </t>
+                                        </td>
+                                        <td><t t-esc="rfq.create_date and rfq.create_date.strftime('%Y-%m-%d %H:%M') or ''"/></td>
+                                        <td><a t-att-href="'/my/rfq/%d' % rfq.id" class="btn btn-sm btn-secondary">View</a></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+                <t t-if="not rfqs or len(rfqs) == 0">
+                    <div class="alert alert-info">You have no RFQs assigned.</div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_rfq_detail">
+        <t t-call="portal.layout">
+            <div class="container">
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <h1>RFQ: <t t-esc="rfq.name"/></h1>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <t t-if="rfq_vendor">
+                            <span t-attf-class="badge bg-{{'primary' if rfq_vendor.state == 'sent' else 'success' if rfq_vendor.state == 'bid_submitted' else 'secondary'}}">
+                                <t t-esc="rfq_vendor.state.replace('_', ' ').title()"/>
+                            </span>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Description</h5>
+                        <p><t t-esc="rfq.purchase_request_description or rfq.origin or 'No description provided'"/></p>
+                    </div>
+                </div>
+
+                <h5>Items</h5>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>Description</th>
+                                <th class="text-end">Quantity</th>
+                                <th>UoM</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="rfq.order_line" t-as="line">
+                                <tr>
+                                    <td><t t-esc="line.product_id and line.product_id.display_name or line.name"/></td>
+                                    <td><t t-esc="line.name or ''"/></td>
+                                    <td class="text-end"><t t-esc="line.product_qty"/></td>
+                                    <td><t t-esc="line.product_uom and line.product_uom.name or ''"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+
+                <form method="post" t-att-action="'/my/rfq/%d/create_bid' % rfq.id">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <button type="submit" class="btn btn-primary btn-lg">Create Bid</button>
+                    <a class="btn btn-outline-secondary" href="/my/rfqs">Back to RFQs</a>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_bid_edit">
+        <t t-call="portal.layout">
+            <div class="container">
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <h1>Bid Draft: <t t-esc="bid.name"/></h1>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <p><strong>RFQ:</strong> <a t-att-href="'/my/rfq/%d' % rfq.id"><t t-esc="rfq.name"/></a></p>
+                    </div>
+                </div>
+
+                <form method="post" t-att-action="'/bid/submit'" class="needs-validation">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="bid_id" t-att-value="bid.id"/>
+
+                    <h5>Your Bid Items</h5>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Description</th>
+                                    <th class="text-end">Qty</th>
+                                    <th>UoM</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="bid.bid_lines" t-as="line">
+                                    <tr>
+                                        <td><t t-esc="line.product_id and line.product_id.display_name or ''"/></td>
+                                        <td><t t-esc="line.product_id and line.product_id.description_sale or line.name or ''"/></td>
+                                        <td class="text-end"><t t-esc="line.quantity"/></td>
+                                        <td><t t-esc="line.product_uom_id and line.product_uom_id.name or ''"/></td>
+                                        <td>
+                                            <input type="number" step="0.01" min="0" t-att-name="'bid_line_%d_price' % line.id"
+                                                   t-att-value="line.unit_price or ''" required="required" class="form-control form-control-sm"/>
+                                        </td>
+                                        <td class="text-end"><t t-esc="'%.2f' % ((line.unit_price or 0.0) * (line.quantity or 0.0))"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">Delivery Date</label>
+                                <input type="date" name="delivery_date" class="form-control" t-att-value="bid.delivery_date or ''"/>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="form-label">Payment Terms</label>
+                                <input type="text" name="payment_terms" class="form-control" t-att-value="bid.payment_terms or ''" placeholder="e.g. Net 30"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="4" placeholder="Add any additional notes..."><t t-esc="bid.notes or ''"/></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-success btn-lg">Submit Bid</button>
+                        <a class="btn btn-outline-secondary" t-att-href="'/my/bid/cancel/%d' % bid.id">Cancel Draft</a>
+                    </div>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_my_bids">
+        <t t-call="portal.layout">
+            <div class="container">
+                <h1 class="mb-4">My Bids</h1>
+
+                <t t-if="bids and len(bids) &gt; 0">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>RFQ</th>
+                                    <th>State</th>
+                                    <th class="text-end">Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="bids" t-as="b">
+                                    <tr>
+                                        <td><t t-esc="b.name"/></td>
+                                        <td><a t-att-href="'/my/rfq/%d' % (b.rfq_id.id or 0)"><t t-esc="b.rfq_id.name or ''"/></a></td>
+                                        <td>
+                                            <span t-attf-class="badge bg-{{'warning' if b.state == 'draft' else 'info' if b.state == 'submitted' else 'success' if b.state == 'accepted' else 'danger'}}">
+                                                <t t-esc="b.get_state_display()"/>
+                                            </span>
+                                        </td>
+                                        <td class="text-end"><t t-esc="'%.2f' % (b.total_amount or 0.0)"/></td>
+                                        <td><a t-att-href="'/my/bid/%d' % b.id" class="btn btn-sm btn-secondary">View</a></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+                <t t-if="not bids or len(bids) == 0">
+                    <div class="alert alert-info">You have not submitted any bids yet.</div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_bid_detail">
+        <t t-call="portal.layout">
+            <div class="container">
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <h1>Bid: <t t-esc="bid.name"/></h1>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <span t-attf-class="badge bg-{{'warning' if bid.state == 'draft' else 'info' if bid.state == 'submitted' else 'success' if bid.state == 'accepted' else 'danger'}}">
+                            <t t-esc="bid.get_state_display()"/>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <p><strong>RFQ:</strong> <a t-att-href="'/my/rfq/%d' % (bid.rfq_id.id or 0)"><t t-esc="bid.rfq_id.name or ''"/></a></p>
+                        <p><strong>Submission Date:</strong> <t t-esc="bid.submission_date and bid.submission_date.strftime('%Y-%m-%d %H:%M') or 'Not yet submitted'"/></p>
+                    </div>
+                </div>
+
+                <h5>Bid Items</h5>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-end">Qty</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="bid.bid_lines" t-as="line">
+                                <tr>
+                                    <td><t t-esc="line.product_id and line.product_id.display_name or ''"/></td>
+                                    <td class="text-end"><t t-esc="line.quantity"/></td>
+                                    <td class="text-end"><t t-esc="'%.2f' % (line.unit_price or 0.0)"/></td>
+                                    <td class="text-end"><t t-esc="'%.2f' % (line.subtotal or 0.0)"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="3" class="text-end">Total:</th>
+                                <th class="text-end"><t t-esc="'%.2f' % (bid.total_amount or 0.0)"/></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="card mb-4" t-if="bid.delivery_date or bid.payment_terms or bid.notes">
+                    <div class="card-body">
+                        <t t-if="bid.delivery_date">
+                            <p><strong>Delivery Date:</strong> <t t-esc="bid.delivery_date"/></p>
+                        </t>
+                        <t t-if="bid.payment_terms">
+                            <p><strong>Payment Terms:</strong> <t t-esc="bid.payment_terms"/></p>
+                        </t>
+                        <t t-if="bid.notes">
+                            <p><strong>Notes:</strong></p>
+                            <p><t t-esc="bid.notes"/></p>
+                        </t>
+                    </div>
+                </div>
+
+                <a class="btn btn-outline-secondary" href="/my/bids">Back to Bids</a>
+            </div>
+        </t>
+    </template>
+</odoo>

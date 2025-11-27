@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_purchase_rfq_ext_form" model="ir.ui.view">
+            <field name="name">purchase.rfq.ext.form</field>
+            <field name="model">purchase.order</field>
+            <field name="inherit_id" ref="purchase.purchase_order_form"/>
+
+            <field name="arch" type="xml">
+
+
+                <xpath expr="//button[@name='action_rfq_send']" position="before">
+                    <button name="action_send_to_vendors" string="Send to Vendors" type="object"
+                            class="oe_highlight" icon="fa-paper-plane"/>
+                    <button name="action_view_bids" string="View Bids" type="object" icon="fa-list"/>
+                </xpath>
+
+                <xpath expr="//field[@name='partner_id']" position="after">
+                    <separator string="Vendor Assignments" colspan="4"/>
+                    <field name="vendor_ids" nolabel="1" colspan="4">
+                        <list editable="bottom" create="true" delete="true">
+                            <field name="vendor_id"/>
+                            <field name="email"/>
+                            <field name="sent_date"/>
+                            <field name="state"/>
+                        </list>
+                    </field>
+                </xpath>
+
+            </field>
+        </record>
+
+    </data>
+</odoo>
